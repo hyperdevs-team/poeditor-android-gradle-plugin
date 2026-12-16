@@ -12,15 +12,12 @@ It also provides a built-in syntax to handle placeholders to enhance the already
 * Android Gradle Plug-in 8.0 or above
 
 ## Setting Up
-In your main `build.gradle`, add [Maven Central](https://central.sonatype.com/artifact/io.github.hyperdevs-team/poeditor-android-gradle-plugin) in the `buildscript` repositories block and include the plug-in as a dependency:
+Include the plug-in from [Maven Central](https://central.sonatype.com/artifact/io.github.hyperdevs-team/poeditor-android-gradle-plugin) in your project:
 
 <details open><summary>Groovy</summary>
 
 ```groovy
 buildscript {
-    repositories { 
-        mavenCentral()
-    }
     dependencies {
         classpath "io.github.hyperdevs-team:poeditor-android-gradle-plugin:<latest_version>"
     }
@@ -33,9 +30,6 @@ buildscript {
 
 ```kotlin
 buildscript {
-    repositories { 
-        mavenCentral()
-    }
     dependencies {
         classpath("io.github.hyperdevs-team:poeditor-android-gradle-plugin:<latest_version>")
     }
@@ -49,9 +43,6 @@ buildscript {
 Top-level `settings.gradle.kts`
 ```kotlin
 pluginManagement {
-    repositories {
-        mavenCentral()
-    }
     resolutionStrategy {
         eachPlugin {
             // Add custom plugin ID for the PoEditor plugin.
