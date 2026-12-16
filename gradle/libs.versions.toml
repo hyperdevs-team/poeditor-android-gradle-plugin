@@ -6,6 +6,7 @@ detekt = "1.23.3"
 moshi = "1.15.0"
 retrofit = "2.9.0"
 okhttp = "4.12.0"
+nmcp = "1.6.2"
 
 [libraries]
 android-buildTools = "com.android.tools.build:gradle:9.0.0"
@@ -33,8 +34,9 @@ detekt-formatting = { group = "io.gitlab.arturbosch.detekt", name = "detekt-form
 
 [plugins]
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
-gitVersionGradle = { id = "com.gladed.androidgitversion", version = "0.4.14" }
 versionsUpdate = { id = "com.github.ben-manes.versions", version = "0.49.0" }
+nmcp-publisher = { id = "com.gradleup.nmcp", version.ref = "nmcp" }
+nmcp-aggregation = { id = "com.gradleup.nmcp.aggregation", version.ref = "nmcp" }
 
 [bundles]
 moshi = ["moshi", "moshi-kotlin", "moshi-adapters"]

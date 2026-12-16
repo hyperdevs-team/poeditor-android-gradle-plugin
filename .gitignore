@@ -138,3 +138,9 @@ gradle-app.setting
 
 # Local properties file
 /local.properties
+
+# Local publishing credentials
+/publishing.properties
+
+# Python bytecode cache
+__pycache__/

@@ -16,6 +16,8 @@
  * limitations under the License.
  */
 import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
+import java.time.Duration
+import java.util.Properties
 
 buildscript {
     repositories {
@@ -33,9 +35,11 @@ plugins {
     `kotlin-dsl`
     groovy
     `maven-publish`
+    signing
     alias(libs.plugins.detekt)
-    alias(libs.plugins.gitVersionGradle)
     alias(libs.plugins.versionsUpdate)
+    alias(libs.plugins.nmcp.publisher)
+    alias(libs.plugins.nmcp.aggregation)
 }
 
 apply(plugin = libs.plugins.versionsUpdate.get().pluginId)
@@ -63,6 +67,8 @@ dependencies {
     testImplementation(libs.junit)
 
     detektPlugins(libs.detekt.formatting)
+
+    nmcpAggregation(project(":"))
 }
 
 java {
@@ -85,11 +91,6 @@ detekt {
     autoCorrect = true
 }
 
-androidGitVersion {
-    codeFormat = "MMNNPP"
-    format = "%tag%"
-}
-
 tasks {
     test {
         useJUnit()
@@ -103,32 +104,48 @@ tasks {
     }
 
     val installGitHooks by registering(Copy::class) {
+        val gitDir = File(rootProject.rootDir, ".git")
+        enabled = gitDir.isDirectory
         val baseHooksDir = File(File(rootProject.rootDir, "scripts"), "hooks")
         from(File(baseHooksDir, "pre-commit"))
-        into(File(rootProject.rootDir, ".git/hooks"))
+        into(File(gitDir, "hooks"))
         fileMode = 0b000_111_101_101 // 0755 in binary, it doesn't seem to work if I put 755 or 0755
     }
 
     // Install hooks automatically before building a new compilation
     // Idea from: https://gist.github.com/KenVanHoeylandt/c7a928426bce83ffab400ab1fd99054a
-    getByPath("compileKotlin").dependsOn(installGitHooks)
+    if (File(rootProject.rootDir, ".git").isDirectory) {
+        getByPath("compileKotlin").dependsOn(installGitHooks)
+    }
 }
 
-group = "com.github.hyperdevs-team"
-version = androidGitVersion.name()
+val releaseVersion = providers.fileContents(layout.projectDirectory.file(".version"))
+    .asText.get().trim()
+require(Regex("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)").matches(releaseVersion)) {
+    ".version must contain a stable semantic version (major.minor.patch)"
+}
+
+fun localPublishingProperty(name: String) = providers
+    .fileContents(layout.projectDirectory.file("publishing.properties"))
+    .asText.map { text ->
+        Properties().apply { load(text.reader()) }.getProperty(name)
+    }
+
+group = "io.github.hyperdevs-team"
+version = releaseVersion
 
 publishing {
     publications {
         // Edit the `pluginMaven` publication, which is the name for the default publication task of the `java-gradle-plugin`
         register<MavenPublication>("pluginMaven") {
-            groupId = "com.github.hyperdevs-team"
+            groupId = "io.github.hyperdevs-team"
             artifactId = "poeditor-android-gradle-plugin"
+            version = releaseVersion
 
             pom {
                 name.set("PoEditor Android Gradle Plug-in")
                 description.set("Gradle plug-in that enables importing PoEditor localized strings directly to an Android project")
                 url.set("https://github.com/hyperdevs-team/poeditor-android-gradle-plugin")
-                version = androidGitVersion.name()
                 inceptionYear.set("2016")
 
                 licenses {
@@ -149,7 +166,8 @@ publishing {
                 }
 
                 scm {
-                    connection.set("git@github.com:hyperdevs-team/poeditor-android-gradle-plugin.git")
+                    connection.set("scm:git:git@github.com:hyperdevs-team/poeditor-android-gradle-plugin.git")
+                    developerConnection.set("scm:git:ssh://github.com/hyperdevs-team/poeditor-android-gradle-plugin.git")
                     url.set("https://github.com/hyperdevs-team/poeditor-android-gradle-plugin.git")
                 }
 
@@ -170,6 +188,32 @@ publishing {
                 }
             }
         }
+    }
+}
+
+signing {
+    val key = providers.environmentVariable("MAVEN_SIGNING_KEY")
+        .orElse(localPublishingProperty("mavenSigningKey"))
+        .orElse(providers.gradleProperty("mavenSigningKey")).orNull
+    if (key != null) {
+        val password = providers.environmentVariable("MAVEN_SIGNING_PASSWORD")
+            .orElse(localPublishingProperty("mavenSigningPassword"))
+            .orElse(providers.gradleProperty("mavenSigningPassword")).orNull
+        useInMemoryPgpKeys(key, password)
+    }
+    sign(publishing.publications)
+}
+
+nmcpAggregation {
+    centralPortal {
+        username = providers.environmentVariable("MAVEN_CENTRAL_USERNAME")
+            .orElse(localPublishingProperty("mavenCentralUsername"))
+            .orElse(providers.gradleProperty("mavenCentralUsername"))
+        password = providers.environmentVariable("MAVEN_CENTRAL_PASSWORD")
+            .orElse(localPublishingProperty("mavenCentralPassword"))
+            .orElse(providers.gradleProperty("mavenCentralPassword"))
+        publishingType = "AUTOMATIC"
+        publishingTimeout = Duration.ofHours(1)
     }
 }
 // Get only stable versions when running dependencyUpdates
