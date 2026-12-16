@@ -6,33 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!--
 ## [Unreleased]
+
+## [5.1.0] - 2026-12-16
 ### Added
-- No new features!
-### Changed
-- No changed features!
-### Deprecated
-- No deprecated features!
-### Removed
-- No removed features!
-### Fixed
-- No fixed issues!
-### Security
-- No security issues fixed!
+- Publish the plug-in to Maven Central under `io.github.hyperdevs-team:poeditor-android-gradle-plugin`.
 -->
 
 ## [Unreleased]
+
+## [5.1.0] - 2026-12-16
 ### Added
-- No new features!
-### Changed
-- No changed features!
-### Deprecated
-- No deprecated features!
-### Removed
-- No removed features!
-### Fixed
-- No fixed issues!
-### Security
-- No security issues fixed!
+- Publish the plug-in to Maven Central under `io.github.hyperdevs-team:poeditor-android-gradle-plugin`.
 
 ## [5.0.0] - 2026-07-28
 ### Changed
@@ -597,7 +581,8 @@ res_dir_path -> resDirPath
 ### Added
 - Initial release.
 
-[Unreleased]: https://github.com/hyperdevs-team/poeditor-android-gradle-plugin/compare/5.0.0...HEAD
+[Unreleased]: https://github.com/hyperdevs-team/poeditor-android-gradle-plugin/compare/5.1.0...HEAD
+[5.1.0]: https://github.com/hyperdevs-team/poeditor-android-gradle-plugin/compare/5.0.0...5.1.0
 [5.0.0]: https://github.com/hyperdevs-team/poeditor-android-gradle-plugin/compare/4.3.1...5.0.0
 [4.3.1]: https://github.com/hyperdevs-team/poeditor-android-gradle-plugin/compare/4.3.0...4.3.1
 [4.3.0]: https://github.com/hyperdevs-team/poeditor-android-gradle-plugin/compare/4.2.1...4.3.0

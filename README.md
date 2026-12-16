@@ -1,5 +1,5 @@
 # PoEditor Android Gradle Plug-in
-[![Release](https://jitpack.io/v/hyperdevs-team/poeditor-android-gradle-plugin.svg)](https://jitpack.io/#hyperdevs-team/poeditor-android-gradle-plugin)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.hyperdevs-team/poeditor-android-gradle-plugin?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.hyperdevs-team/poeditor-android-gradle-plugin)
 
 Simple plug-in that eases importing [PoEditor](https://poeditor.com) localized strings to your Android project.
 
@@ -12,17 +12,17 @@ It also provides a built-in syntax to handle placeholders to enhance the already
 * Android Gradle Plug-in 8.0 or above
 
 ## Setting Up
-In your main `build.gradle`, add [jitpack.io](https://jitpack.io/) repository in the `buildscript` block and include the plug-in as a dependency:
+In your main `build.gradle`, add [Maven Central](https://central.sonatype.com/artifact/io.github.hyperdevs-team/poeditor-android-gradle-plugin) in the `buildscript` repositories block and include the plug-in as a dependency:
 
 <details open><summary>Groovy</summary>
 
 ```groovy
 buildscript {
     repositories { 
-        maven { url "https://jitpack.io" }
+        mavenCentral()
     }
     dependencies {
-        classpath "com.github.hyperdevs-team:poeditor-android-gradle-plugin:<latest_version>"
+        classpath "io.github.hyperdevs-team:poeditor-android-gradle-plugin:<latest_version>"
     }
 }
 ```
@@ -34,10 +34,10 @@ buildscript {
 ```kotlin
 buildscript {
     repositories { 
-        maven { url = java.net.URI("https://jitpack.io") }
+        mavenCentral()
     }
     dependencies {
-        classpath("com.github.hyperdevs-team:poeditor-android-gradle-plugin:<latest_version>")
+        classpath("io.github.hyperdevs-team:poeditor-android-gradle-plugin:<latest_version>")
     }
 }
 ```
@@ -50,14 +50,14 @@ Top-level `settings.gradle.kts`
 ```kotlin
 pluginManagement {
     repositories {
-        maven { url = java.net.URI("https://jitpack.io") }
+        mavenCentral()
     }
     resolutionStrategy {
         eachPlugin {
             // Add custom plugin ID for the PoEditor plugin.
             // This is required because the plugin is not published in the Gradle plugin portal.
             if (requested.id.id == "com.hyperdevs.poeditor") {
-                useModule("com.github.hyperdevs-team:poeditor-android-gradle-plugin:${requested.version}")
+                useModule("io.github.hyperdevs-team:poeditor-android-gradle-plugin:${requested.version}")
             }
         }
     }
@@ -673,6 +673,60 @@ poEditor {
 
 ## iOS alternative
 If you want a similar solution for your iOS projects, check this out: [poeditor-parser-swift](https://github.com/hyperdevs-team/poeditor-parser-swift)
+
+## Publishing to Maven Central
+
+The plug-in is published to Maven Central under
+`io.github.hyperdevs-team:poeditor-android-gradle-plugin`.
+Its version comes from `.version`.
+To release a new version, open a PR that updates `.version` and adds a dated
+entry to `CHANGELOG.md`. When the PR merges into `master`, the release workflow
+builds the plug-in, publishes it to Maven Central, and creates the matching
+Git tag and GitHub release from that changelog entry. Maven Central does not
+allow you to replace a published version.
+
+To upload a release, you need a Portal token for authentication and a PGP key
+to sign the artifacts. First, create a [Central Portal user token](https://central.sonatype.org/publish/generate-portal-token/)
+and a [PGP signing key](https://central.sonatype.org/publish/requirements/gpg/).
+Then, create a `publishing.properties` file in the project root. It is ignored
+by Git, so you can keep your local release credentials there:
+
+```properties
+mavenCentralUsername=<Portal token username>
+mavenCentralPassword=<Portal token password>
+mavenSigningKey=-----BEGIN PGP PRIVATE KEY BLOCK-----\n...\n-----END PGP PRIVATE KEY BLOCK-----
+mavenSigningPassword=<PGP key passphrase>
+```
+
+For `mavenSigningKey`, put the ASCII-armored private key on one line and write its
+line breaks as `\n`. You can also use your user-level
+`~/.gradle/gradle.properties` file, or set these environment variables in CI:
+
+- `MAVEN_CENTRAL_USERNAME`: the Portal token username.
+- `MAVEN_CENTRAL_PASSWORD`: the Portal token password.
+- `MAVEN_SIGNING_KEY`: your ASCII-armored private PGP key.
+- `MAVEN_SIGNING_PASSWORD`: the PGP key passphrase.
+
+For automated releases, add those four variables as GitHub Actions repository
+secrets. The repository's `draft-poeditor-release` skill can prepare the version and
+changelog PR. The workflow publishes only when `.version` changes on `master`.
+
+Once your credentials are set, build the release bundle and check that it
+contains the plug-in JAR, source and Javadoc JARs, POM, and `.asc` signatures:
+
+```sh
+./gradlew nmcpZipAggregation
+unzip -l build/nmcp/zip/aggregation.zip
+```
+
+For a manual release, upload the bundle to Maven Central:
+
+```sh
+./gradlew publishAggregationToCentralPortal
+```
+
+The upload waits for automatic publication after validation. You can check its status in
+[Central Portal Deployments](https://central.sonatype.com/publishing/deployments).
 
 ## Authors & contributors
 * **[Iván Martínez](https://github.com/imartinez)** - *Initial work*

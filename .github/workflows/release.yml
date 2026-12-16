@@ -1,0 +1,92 @@
+name: Publish release
+
+on:
+  push:
+    branches: [master]
+    paths: [.version]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maven-central-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.current }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Identify release version
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ! previous=$(git show "$BEFORE:.version" 2>/dev/null); then
+            previous=$(git describe --tags --abbrev=0 "$BEFORE")
+          fi
+          current=$(cat .version)
+          if [[ "$previous" == "$current" ]]; then
+            echo 'Version did not change.'
+            exit 0
+          fi
+          python3 scripts/release.py validate --previous "$previous"
+          if git rev-parse -q --verify "refs/tags/$current" >/dev/null; then
+            echo "Release tag $current already exists." >&2
+            exit 1
+          fi
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build and verify
+        run: ./gradlew check assemble
+
+      - name: Publish to Maven Central
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+          MAVEN_SIGNING_PASSWORD: ${{ secrets.MAVEN_SIGNING_PASSWORD }}
+        run: ./gradlew publishAggregationToCentralPortal
+
+  github-release:
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "GitHub release $VERSION already exists."
+            exit 0
+          fi
+          python3 scripts/release.py notes --output "$RUNNER_TEMP/release-notes.md"
+          gh release create "$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
